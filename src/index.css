@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+body { background: #080706; color: #f3ebdf; font-family: Montserrat, system-ui, sans-serif; font-size: 16px; overflow-x: clip; }
+* { min-width: 0; }
+.gutter { padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px)); padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px)); }
+.oro-text { background: linear-gradient(180deg, #f6dcb0 0%, #d8ab74 45%, #8f6b40 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.oro-bg { background: linear-gradient(135deg, #f0d3a5 0%, #d8ab74 40%, #9e7849 100%); }
+.oro-line { height: 1px; background: linear-gradient(90deg, transparent, #d8ab74, transparent); }
+.leader { flex: 1; border-bottom: 1px dotted rgba(216,171,116,.45); transform: translateY(-5px); }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
