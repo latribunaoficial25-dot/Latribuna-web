@@ -33,7 +33,8 @@ export const local = {
 
 export const fotos = { lomo, parrilla, pollo, torre, coctelAzul, coctelMaracuya, coctelTiki }
 
-// PARTIDOS DE RESPALDO: se muestran solo si la actualización automática (/api/partidos) no responde.
+// PARTIDOS DE EJEMPLO: solo para la vista previa y el desarrollo local. En el sitio publicado
+// los partidos salen de la planilla de Google (ver README).
 // Las fechas son relativas a hoy para que la cuenta regresiva funcione.
 // Para fechas fijas usa: new Date("2026-12-06T17:30:00")
 const enDias = (dias: number, h: number, m = 0) => {

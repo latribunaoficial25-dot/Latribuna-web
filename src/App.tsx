@@ -20,8 +20,8 @@ const cuando = (d: Date) => {
 }
 
 // Partidos:
-// - En el sitio publicado se usan los de /api/partidos (automáticos) + los manuales de src/data.ts.
-//   Si la API falla, se muestran solo los manuales (nunca los de ejemplo).
+// - En el sitio publicado se usan los de /api/partidos (planilla de Google) + los manuales de src/data.ts.
+//   Si falla, se muestran solo los manuales (nunca los de ejemplo).
 // - En la vista previa o en local (sin /api), se muestran los de ejemplo.
 const ordenar = (l: Evento[]) => [...eventosManuales, ...l]
   .filter(e => +e.fecha > Date.now() - 2.5 * 3600_000)
