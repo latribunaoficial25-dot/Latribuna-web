@@ -19,17 +19,23 @@ const cuando = (d: Date) => {
   return dia.charAt(0).toUpperCase() + dia.slice(1) + " a las " + hora(d) + " h"
 }
 
-// Partidos: intenta traer los destacados de la semana desde /api/partidos (Netlify Function).
-// Si no responde (por ejemplo en esta vista previa), usa los de src/data.ts.
+// Partidos:
+// - En el sitio publicado se usan los de /api/partidos (automáticos) + los manuales de src/data.ts.
+//   Si la API falla, se muestran solo los manuales (nunca los de ejemplo).
+// - En la vista previa o en local (sin /api), se muestran los de ejemplo.
 const ordenar = (l: Evento[]) => [...eventosManuales, ...l]
   .filter(e => +e.fecha > Date.now() - 2.5 * 3600_000)
   .sort((a, b) => +a.fecha - +b.fecha).slice(0, 6)
 function usePartidos() {
-  const [lista, setLista] = useState(() => ordenar(eventos))
+  const [lista, setLista] = useState<Evento[] | null>(null)
   useEffect(() => {
-    fetch("/api/partidos").then(r => (r.ok ? r.json() : Promise.reject()))
-      .then((d: (Omit<Evento, "fecha"> & { fecha: string })[]) => { if (Array.isArray(d) && d.length) setLista(ordenar(d.map(x => ({ ...x, fecha: new Date(x.fecha) })))) })
-      .catch(() => {})
+    fetch("/api/partidos")
+      .then(r => r.json())
+      .then((d: unknown) => {
+        if (Array.isArray(d)) setLista(ordenar(d.map(x => ({ ...x, fecha: new Date(x.fecha) }))))
+        else setLista(ordenar([]))            // la API respondió con error: solo manuales
+      })
+      .catch(() => setLista(ordenar(eventos))) // no hay API (vista previa / local): ejemplos
   }, [])
   return lista
 }
@@ -85,15 +91,22 @@ function SectionTitle({ kicker, title, children }: { kicker: string; title: stri
   )
 }
 
-function Partidos({ lista, onPick }: { lista: Evento[]; onPick: (t: string) => void }) {
+function Partidos({ lista, onPick }: { lista: Evento[] | null; onPick: (t: string) => void }) {
   return (
     <section id="partidos" className="gutter bg-noche-950 py-20">
       <div className="mx-auto max-w-[1240px]">
         <SectionTitle kicker="Transmisiones en vivo" title="Próximos partidos">
           <p className="max-w-sm text-muted-foreground">Los partidos más importantes de la semana, en pantalla y con buena comida. En los clásicos el local se llena: reserva antes del pitazo.</p>
         </SectionTitle>
+        {lista && lista.length === 0 && (
+          <div className="rounded-2xl border border-oro/30 bg-noche-900 p-8 text-lg">
+            <p className="font-display text-2xl uppercase text-crema">Pronto, la cartelera de la semana</p>
+            <p className="mt-2 text-muted-foreground">Estamos armando los próximos partidos. Pregúntanos por WhatsApp al {local.whatsapp} o síguenos en <a className="text-oro hover:underline" href={local.instagramUrl} target="_blank" rel="noreferrer">{local.instagram}</a>.</p>
+          </div>
+        )}
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {lista.map(e => (
+          {!lista && [0, 1, 2].map(i => <div key={i} className="h-[430px] animate-pulse rounded-2xl border border-border bg-noche-900" />)}
+          {lista?.map(e => (
             <EventCountdownCard key={e.titulo + +e.fecha} title={e.titulo} competition={e.competencia} date={e.fecha} screen={e.pantalla} seats={e.cupos} onJoin={() => onPick(e.titulo)} />
           ))}
         </div>
@@ -314,7 +327,7 @@ function Comunidad() {
   )
 }
 
-function Reservas({ lista, partido, setPartido }: { lista: Evento[]; partido: string; setPartido: (s: string) => void }) {
+function Reservas({ lista, partido, setPartido }: { lista: Evento[] | null; partido: string; setPartido: (s: string) => void }) {
   const abierto = estadoLocal()
   const [sent, setSent] = useState<null | { nombre: string; personas: string; fecha: string; hora: string }>(null)
   const field = "mt-1.5 h-12 w-full rounded-lg border border-input bg-noche-950 px-3 text-base text-crema outline-none focus:border-oro [color-scheme:dark]"
@@ -365,7 +378,7 @@ function Reservas({ lista, partido, setPartido }: { lista: Evento[]; partido: st
               <label htmlFor="partido">Partido (opcional)
                 <select id="partido" value={partido} onChange={e => setPartido(e.target.value)} className={field}>
                   <option value="">Ninguno</option>
-                  {lista.map(e => <option key={e.titulo + +e.fecha}>{e.titulo}</option>)}
+                  {lista?.map(e => <option key={e.titulo + +e.fecha}>{e.titulo}</option>)}
                 </select>
               </label>
               <Button type="submit" size="lg" className="oro-bg mt-2 sm:col-span-2">Continuar</Button>
@@ -405,7 +418,7 @@ export default function App() {
   const [partido, setPartido] = useState("")
   const [modo, setModo] = useState<Modo>("cocina")
   const lista = usePartidos()
-  const next = lista[0]
+  const next = lista?.[0]
   const verBar = () => { setModo("bar"); document.getElementById("carta")?.scrollIntoView({ behavior: "smooth" }) }
   const pick = (t: string) => { setPartido(t); document.getElementById("reservas")?.scrollIntoView({ behavior: "smooth" }) }
   return (

@@ -5,7 +5,7 @@
 // Configuración (Netlify > Site configuration > Environment variables):
 //   API_FOOTBALL_KEY = tu clave de https://dashboard.api-football.com (plan gratis: 100 consultas/día)
 //
-// La respuesta queda en caché 6 horas, así que se usan ~28 consultas al día como máximo.
+// La respuesta queda en caché 3 horas (15 min si hubo error): unas 56 consultas al día como máximo.
 
 const TZ = "America/Santiago"
 
@@ -51,19 +51,33 @@ const fechaChile = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).for
 
 const pesoEquipo = (nombre) => EQUIPOS.reduce((max, [re, p]) => (re.test(nombre) ? Math.max(max, p) : max), 0)
 
-export default async () => {
+// Uso: /api/partidos            → lista de partidos (lo que usa la web)
+//      /api/partidos?debug=1    → diagnóstico: errores de la API, consultas restantes, etc.
+export default async (req) => {
+  const debug = new URL(req.url).searchParams.has("debug")
   const key = process.env.API_FOOTBALL_KEY
-  if (!key) return Response.json({ error: "Falta API_FOOTBALL_KEY" }, { status: 503 })
+  if (!key) return Response.json({ error: "Falta API_FOOTBALL_KEY en Netlify" }, { status: 503, headers: { "Cache-Control": "no-store" } })
 
+  const errores = []
+  let restantes = null
   const dias = Array.from({ length: 7 }, (_, i) => fechaChile(new Date(Date.now() + i * 86400000)))
   const respuestas = await Promise.all(dias.map(async (dia) => {
-    const r = await fetch(`https://v3.football.api-sports.io/fixtures?date=${dia}&timezone=${TZ}`, { headers: { "x-apisports-key": key } })
-    if (!r.ok) return []
-    const j = await r.json()
-    return j.response ?? []
+    try {
+      const r = await fetch(`https://v3.football.api-sports.io/fixtures?date=${dia}&timezone=${TZ}`, { headers: { "x-apisports-key": key } })
+      restantes = r.headers.get("x-ratelimit-requests-remaining") ?? restantes
+      if (!r.ok) { errores.push({ dia, error: `HTTP ${r.status}` }); return [] }
+      const j = await r.json()
+      // La API responde 200 aunque haya errores (clave inválida, límite diario, fecha fuera del plan…)
+      const e = j.errors && (Array.isArray(j.errors) ? j.errors : Object.values(j.errors))
+      if (e && e.length) errores.push({ dia, error: e.join(" · ") })
+      return j.response ?? []
+    } catch (err) {
+      errores.push({ dia, error: String(err) }); return []
+    }
   }))
 
-  const partidos = respuestas.flat()
+  const todos = respuestas.flat()
+  const partidos = todos
     .filter((f) => f.league.id in LIGAS && !TERMINADO.has(f.fixture.status.short))
     .map((f) => {
       const puntaje = LIGAS[f.league.id] + Math.max(pesoEquipo(f.teams.home.name), pesoEquipo(f.teams.away.name))
@@ -80,10 +94,18 @@ export default async () => {
     .slice(0, CANTIDAD)
     .sort((a, b) => new Date(a.fecha) - new Date(b.fecha))
 
+  if (debug) {
+    return Response.json({ dias, errores, consultasRestantesHoy: restantes, partidosRecibidos: todos.length, partidosElegidos: partidos },
+      { headers: { "Cache-Control": "no-store" } })
+  }
+
+  // Si algo falló o no hay partidos, se guarda en caché solo 15 minutos para reintentar pronto.
+  const corto = errores.length > 0 || partidos.length === 0
   return Response.json(partidos, {
     headers: {
-      "Cache-Control": "public, max-age=600",
-      "Netlify-CDN-Cache-Control": "public, s-maxage=21600, stale-while-revalidate=3600",
+      "Cache-Control": "public, max-age=300",
+      "Netlify-CDN-Cache-Control": corto ? "public, s-maxage=900" : "public, s-maxage=10800, stale-while-revalidate=3600",
+      "Netlify-Vary": "query",
     },
   })
 }
