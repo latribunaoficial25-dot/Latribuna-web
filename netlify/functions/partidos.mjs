@@ -4,6 +4,8 @@
 //
 // Configuración (Netlify > Site configuration > Environment variables):
 //   API_FOOTBALL_KEY = tu clave de https://dashboard.api-football.com (plan gratis: 100 consultas/día)
+//   PARTIDOS_DIAS    = cuántos días hacia adelante consultar (opcional; 2 por defecto, que es lo que
+//                      permite el plan gratis; con plan pagado usa 7)
 //
 // La respuesta queda en caché 3 horas (15 min si hubo error): unas 56 consultas al día como máximo.
 
@@ -60,7 +62,10 @@ export default async (req) => {
 
   const errores = []
   let restantes = null
-  const dias = Array.from({ length: 7 }, (_, i) => fechaChile(new Date(Date.now() + i * 86400000)))
+  // El plan gratis de API-Football solo permite hoy y mañana. Con un plan pagado,
+  // agrega en Netlify la variable PARTIDOS_DIAS = 7 para ver la semana completa.
+  const nDias = Math.min(Math.max(Number(process.env.PARTIDOS_DIAS) || 2, 1), 10)
+  const dias = Array.from({ length: nDias }, (_, i) => fechaChile(new Date(Date.now() + i * 86400000)))
   const respuestas = await Promise.all(dias.map(async (dia) => {
     try {
       const r = await fetch(`https://v3.football.api-sports.io/fixtures?date=${dia}&timezone=${TZ}`, { headers: { "x-apisports-key": key } })

@@ -18,7 +18,7 @@ Al guardar un cambio en GitHub, Netlify vuelve a publicar el sitio solo.
 
 ## Partidos automáticos
 
-`netlify/functions/partidos.mjs` consulta API-Football una vez cada 6 horas. Toma los partidos de los próximos 7 días, les da un puntaje según la competencia y los equipos (Deportes Copiapó primero) y muestra los 6 más importantes. Si la API no responde, se muestran los partidos de `src/data.ts`.
+`netlify/functions/partidos.mjs` consulta API-Football una vez cada 6 horas. Toma los partidos de hoy y mañana (o de los próximos 7 días con plan pagado y `PARTIDOS_DIAS=7`), les da un puntaje según la competencia y los equipos (Deportes Copiapó primero) y muestra los 6 más importantes. Si la API no responde, se muestran los partidos de `src/data.ts`.
 
 Para activarlo:
 
