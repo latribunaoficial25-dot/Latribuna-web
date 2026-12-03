@@ -21,7 +21,7 @@ export function EventCountdownCard({ title, competition, date, screen, seats, on
     { v: Math.floor(left / 86400), l: "Días" }, { v: Math.floor((left % 86400) / 3600), l: "Horas" },
     { v: Math.floor((left % 3600) / 60), l: "Min" }, { v: left % 60, l: "Seg" },
   ]
-  const [home, away] = title.split(" vs ")
+  const [home, away] = title.split(/\s+vs\.?\s+/i)
   const card: Variants = {
     hidden: { opacity: 0, y: 40, scale: 0.95, filter: "blur(8px)" },
     visible: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transition: { type: "spring", stiffness: 300, damping: 30 } },
