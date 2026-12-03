@@ -41,6 +41,31 @@ function usePartidos() {
 }
 
 // Abierto ahora, según la hora de Chile
+// ── Fechas y horas en hora de Chile (para reservas) ──
+const idEvento = (e: Evento) => e.titulo + "|" + e.fecha.toISOString()
+function enChile(d: Date) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).map(x => [x.type, x.value]))
+  return { fecha: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute) }
+}
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`
+const aMin = (s: string) => { const [h, m] = s.split(":").map(Number); return h * 60 + (m || 0) }
+const diaSemana = (fecha: string) => new Date(fecha + "T12:00").getDay()
+const fechaLarga = (fecha: string) => new Date(fecha + "T12:00").toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })
+
+// Ventana en la que se puede reservar: con partido, de 2 h antes del inicio hasta 90 min después
+// (dentro del horario del local); sin partido, desde la apertura hasta 1 h antes del cierre.
+function ventanaReserva(fecha: string, evento?: Evento): { desde: number; hasta: number } | null {
+  const rango = local.horasPorDia[diaSemana(fecha)]
+  const abre = rango ? rango[0] * 60 : 0, cierra = rango ? rango[1] * 60 : 24 * 60
+  if (evento) {
+    const inicio = enChile(evento.fecha).min
+    const desde = Math.max(inicio - 120, abre), hasta = Math.min(inicio + 90, cierra - 1, 24 * 60 - 1)
+    return desde <= hasta ? { desde, hasta } : { desde: Math.max(inicio - 120, 0), hasta: Math.min(inicio + 90, 24 * 60 - 1) }
+  }
+  if (!rango) return null
+  return { desde: abre, hasta: cierra - 60 }
+}
+
 function estadoLocal() {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Santiago", weekday: "short", hour: "numeric", hourCycle: "h23" }).formatToParts(new Date()).map(x => [x.type, x.value]))
   const dia = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday)
@@ -91,7 +116,7 @@ function SectionTitle({ kicker, title, children }: { kicker: string; title: stri
   )
 }
 
-function Partidos({ lista, onPick }: { lista: Evento[] | null; onPick: (t: string) => void }) {
+function Partidos({ lista, onPick }: { lista: Evento[] | null; onPick: (e: Evento) => void }) {
   return (
     <section id="partidos" className="gutter bg-noche-950 py-20">
       <div className="mx-auto max-w-[1240px]">
@@ -107,7 +132,7 @@ function Partidos({ lista, onPick }: { lista: Evento[] | null; onPick: (t: strin
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {!lista && [0, 1, 2].map(i => <div key={i} className="h-[430px] animate-pulse rounded-2xl border border-border bg-noche-900" />)}
           {lista?.map(e => (
-            <EventCountdownCard key={e.titulo + +e.fecha} title={e.titulo} competition={e.competencia} date={e.fecha} screen={e.pantalla} seats={e.cupos} onJoin={() => onPick(e.titulo)} />
+            <EventCountdownCard key={e.titulo + +e.fecha} title={e.titulo} competition={e.competencia} date={e.fecha} screen={e.pantalla} seats={e.cupos} onJoin={() => onPick(e)} />
           ))}
         </div>
       </div>
@@ -329,15 +354,57 @@ function Comunidad() {
 
 function Reservas({ lista, partido, setPartido }: { lista: Evento[] | null; partido: string; setPartido: (s: string) => void }) {
   const abierto = estadoLocal()
-  const [sent, setSent] = useState<null | { nombre: string; personas: string; fecha: string; hora: string }>(null)
-  const field = "mt-1.5 h-12 w-full rounded-lg border border-input bg-noche-950 px-3 text-base text-crema outline-none focus:border-oro [color-scheme:dark]"
+  const hoy = enChile(new Date())
+  const evento = lista?.find(e => idEvento(e) === partido)
+  const [fecha, setFecha] = useState(hoy.fecha)
+  const [hora, setHora] = useState("20:00")
+  const [error, setError] = useState("")
+  const [sent, setSent] = useState<null | { nombre: string; personas: string }>(null)
+  const [datos, setDatos] = useState({ nombre: "", personas: "4" }) // se conservan al presionar "Editar"
+
+  // Al elegir un partido: la fecha queda fija en la del partido y la hora se propone 30 min antes del inicio
+  useEffect(() => {
+    if (!evento) return
+    const e = enChile(evento.fecha)
+    const v = ventanaReserva(e.fecha, evento)!
+    setFecha(e.fecha)
+    setHora(hhmm(Math.min(Math.max(e.min - 30, v.desde), v.hasta)))
+    setError("")
+  }, [partido]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const ventana = fecha ? ventanaReserva(fecha, evento) : null
+  const inicioPartido = evento ? hhmm(enChile(evento.fecha).min) : ""
+
+  const validar = (f: FormData): string => {
+    if (!String(f.get("nombre") ?? "").trim()) return "Escribe tu nombre."
+    const n = Number(f.get("personas"))
+    if (!Number.isInteger(n) || n < 1 || n > 40) return "Indica cuántas personas vienen (entre 1 y 40)."
+    if (!fecha || !hora) return "Elige fecha y hora."
+    if (!evento && fecha < hoy.fecha) return "Esa fecha ya pasó."
+    if (!ventana) return "Los domingos estamos cerrados. Elige otro día."
+    const m = aMin(hora)
+    if (fecha === hoy.fecha && m < hoy.min) return "Esa hora ya pasó. Elige una hora más tarde."
+    if (m < ventana.desde || m > ventana.hasta) {
+      return evento
+        ? `A las ${hora} no se puede reservar para este partido. Elige una hora entre las ${hhmm(ventana.desde)} y las ${hhmm(ventana.hasta)}.`
+        : `A las ${hora} no tomamos reservas ese día. Elige una hora entre las ${hhmm(ventana.desde)} y las ${hhmm(ventana.hasta)}.`
+    }
+    return ""
+  }
+
+  const field = "mt-1.5 h-12 w-full rounded-lg border border-input bg-noche-950 px-3 text-base text-crema outline-none focus:border-oro [color-scheme:dark] read-only:opacity-70"
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
-    setSent({ nombre: String(f.get("nombre")), personas: String(f.get("personas")), fecha: String(f.get("fecha")), hora: String(f.get("hora")) })
+    const msg = validar(f)
+    setError(msg)
+    if (msg) return
+    const d = { nombre: String(f.get("nombre")).trim(), personas: String(f.get("personas")) }
+    setDatos(d); setSent(d)
   }
-  const fechaTxt = sent ? new Date(sent.fecha + "T12:00").toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" }) : ""
-  const wa = sent && `${local.whatsappUrl}?text=${encodeURIComponent(`Hola La Tribuna, quiero reservar una mesa para ${sent.personas} personas el ${fechaTxt} a las ${sent.hora}${partido ? ` (partido: ${partido})` : ""}. A nombre de ${sent.nombre}.`)}`
+  const fechaTxt = fechaLarga(fecha)
+  const detallePartido = evento ? ` para ver ${evento.titulo} (empieza a las ${inicioPartido})` : ""
+  const wa = sent && `${local.whatsappUrl}?text=${encodeURIComponent(`Hola La Tribuna, quiero reservar una mesa para ${sent.personas} personas el ${fechaTxt} a las ${hora}${detallePartido}. A nombre de ${sent.nombre}.`)}`
   return (
     <section id="reservas" className="gutter bg-noche-950 py-20">
       <div className="mx-auto grid max-w-[1240px] gap-12 lg:grid-cols-2">
@@ -362,25 +429,38 @@ function Reservas({ lista, partido, setPartido }: { lista: Evento[] | null; part
             <div className="flex h-full flex-col items-start justify-center gap-4">
               <CheckCircle2 className="h-12 w-12 text-oro" />
               <h3 className="font-display text-3xl uppercase">Casi listo, {sent.nombre}</h3>
-              <p className="text-muted-foreground"><span className="first-letter:uppercase inline-block">{fechaTxt}</span>, {sent.hora} h · {sent.personas} personas{partido && ` · ${partido}`}. Envíanos el mensaje por WhatsApp y te confirmamos la mesa.</p>
+              <p className="text-muted-foreground"><span className="first-letter:uppercase inline-block">{fechaTxt}</span>, {hora} h · {sent.personas} personas{evento && ` · ${evento.titulo}`}. Envíanos el mensaje por WhatsApp y te confirmamos la mesa.</p>
               <div className="flex flex-wrap gap-3">
                 <Button asChild size="lg" className="oro-bg"><a href={wa!} target="_blank" rel="noreferrer"><MessageCircle className="mr-2 h-5 w-5" />Enviar por WhatsApp</a></Button>
                 <Button variant="outline" size="lg" onClick={() => setSent(null)}>Editar</Button>
               </div>
             </div>
           ) : (
-            <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+            <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
               <h3 className="font-display text-2xl uppercase sm:col-span-2">Reserva tu mesa</h3>
-              <label className="sm:col-span-2" htmlFor="nombre">Nombre<input id="nombre" name="nombre" required className={field} autoComplete="name" /></label>
-              <label htmlFor="personas">Personas<input id="personas" name="personas" type="number" min={1} max={40} defaultValue={4} required className={field} /></label>
-              <label htmlFor="fecha">Fecha<input id="fecha" name="fecha" type="date" required className={field} defaultValue={new Date().toLocaleDateString("sv-SE")} /></label>
-              <label htmlFor="hora">Hora<input id="hora" name="hora" type="time" required className={field} defaultValue="20:00" /></label>
+              <label className="sm:col-span-2" htmlFor="nombre">Nombre<input id="nombre" name="nombre" required className={field} autoComplete="name" defaultValue={datos.nombre} /></label>
+              <label htmlFor="personas">Personas<input id="personas" name="personas" type="number" min={1} max={40} defaultValue={datos.personas} required className={field} /></label>
               <label htmlFor="partido">Partido (opcional)
-                <select id="partido" value={partido} onChange={e => setPartido(e.target.value)} className={field}>
+                <select id="partido" value={evento ? partido : ""} onChange={e => setPartido(e.target.value)} className={field}>
                   <option value="">Ninguno</option>
-                  {lista?.map(e => <option key={e.titulo + +e.fecha}>{e.titulo}</option>)}
+                  {lista?.map(e => <option key={idEvento(e)} value={idEvento(e)}>{e.titulo} · {fechaLarga(enChile(e.fecha).fecha).replace(/^\w/, c => c.toUpperCase())} {hhmm(enChile(e.fecha).min)}</option>)}
                 </select>
               </label>
+              <label htmlFor="fecha">Fecha
+                <input id="fecha" name="fecha" type="date" required className={field} value={fecha} min={hoy.fecha} readOnly={!!evento}
+                  onChange={e => { setFecha(e.target.value); setError("") }} />
+              </label>
+              <label htmlFor="hora">Hora
+                <input id="hora" name="hora" type="time" required step={900} className={field} value={hora}
+                  min={ventana ? hhmm(ventana.desde) : undefined} max={ventana ? hhmm(ventana.hasta) : undefined}
+                  onChange={e => { setHora(e.target.value); setError("") }} />
+              </label>
+              <p className="text-sm text-muted-foreground sm:col-span-2">
+                {evento
+                  ? <>El partido empieza a las <b className="text-oro">{inicioPartido}</b>. Te sugerimos llegar 30 minutos antes. Para este partido puedes reservar entre las {hhmm(ventana!.desde)} y las {hhmm(ventana!.hasta)}.</>
+                  : ventana ? <>Ese día atendemos reservas entre las {hhmm(ventana.desde)} y las {hhmm(ventana.hasta)}.</> : <>Los domingos estamos cerrados.</>}
+              </p>
+              {error && <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 px-3 py-2 text-sm text-red-300 sm:col-span-2">{error}</p>}
               <Button type="submit" size="lg" className="oro-bg mt-2 sm:col-span-2">Continuar</Button>
               <p className="text-sm text-muted-foreground sm:col-span-2">La reserva se confirma por WhatsApp.</p>
             </form>
@@ -420,7 +500,7 @@ export default function App() {
   const lista = usePartidos()
   const next = lista?.[0]
   const verBar = () => { setModo("bar"); document.getElementById("carta")?.scrollIntoView({ behavior: "smooth" }) }
-  const pick = (t: string) => { setPartido(t); document.getElementById("reservas")?.scrollIntoView({ behavior: "smooth" }) }
+  const pick = (e: Evento) => { setPartido(idEvento(e)); document.getElementById("reservas")?.scrollIntoView({ behavior: "smooth" }) }
   return (
     <>
       <Nav />
