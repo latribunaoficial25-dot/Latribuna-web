@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 
 import { ArrowRight, ChevronLeft, ChevronRight, MessageCircle } from "lucide-react"
 import { clp, local, type Titular } from "@/data"
 import { cn } from "@/lib/utils"
+import { FotoTitular } from "@/components/ui/efectos-titular"
 
 /**
  * Carrusel 3D "Los titulares".
@@ -57,6 +58,13 @@ function Plato({ t, d, size, ancho, compacto, pateado, llega, quieto, onClick }:
 }) {
   const ctrl = useAnimationControls()
   const hecho = useRef(0)
+  // El efecto especial parte cuando el plato ya aterrizó al centro.
+  const [listo, setListo] = useState(false)
+  useEffect(() => {
+    if (d !== 0) { setListo(false); return }
+    const id = window.setTimeout(() => setListo(true), quieto ? 0 : 1000)
+    return () => clearTimeout(id)
+  }, [d, quieto])
   const { x, y, scale, rotateY, opacity, filter, zIndex } = lugar(d, size, compacto)
 
   useEffect(() => {
@@ -114,7 +122,7 @@ function Plato({ t, d, size, ancho, compacto, pateado, llega, quieto, onClick }:
       tabIndex={-1} aria-hidden="true"
       style={{ width: size, height: size, zIndex: pateado ? 20 : zIndex, left: `calc(50% - ${size / 2}px)`, top: `calc(50% - ${size / 2}px)`, pointerEvents: opacity ? "auto" : "none" }}
       className="absolute cursor-pointer outline-none">
-      <img src={t.foto} alt="" draggable={false} className="pointer-events-none h-full w-full select-none object-contain drop-shadow-[0_28px_26px_rgba(0,0,0,0.65)]" />
+      <FotoTitular t={t} size={size} activo={listo} quieto={quieto} />
     </motion.button>
   )
 }

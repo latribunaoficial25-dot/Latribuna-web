@@ -11,7 +11,7 @@ import { clp, cocteles, eventos, eventosManuales, fotos, historia, local, titula
 import { cn } from "@/lib/utils"
 import logo from "@/assets/logo.webp"
 
-const links = [["#partidos", "Partidos"], ["#destacados", "Destacados"], ["#carta", "Carta"], ["#historia", "Historia"], ["#reservas", "Reservas"]]
+const links = [["#destacados", "Destacados"], ["#partidos", "Partidos"], ["#carta", "Carta"], ["#historia", "Historia"], ["#reservas", "Reservas"]]
 const totalPlatos = carta.reduce((n, c) => n + c.items.length, 0)
 const hora = (d: Date) => d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false })
 const cuando = (d: Date) => {
@@ -82,7 +82,7 @@ function Nav() {
     <header className={cn("fixed inset-x-0 top-0 z-50 transition-colors duration-300", solid || open ? "border-b border-border bg-noche-950/90 backdrop-blur-md" : "bg-transparent")}
       style={{ paddingTop: "env(safe-area-inset-top,0px)" }}>
       <nav className="gutter mx-auto flex h-[72px] max-w-[1240px] items-center justify-between">
-        <a href="#inicio" className="flex items-center gap-3">
+        <a href="#destacados" className="flex items-center gap-3">
           <img src={logo} alt="" className="h-12 w-12 rounded-full" />
           <span className="oro-text font-display text-xl uppercase">La Tribuna</span>
         </a>
@@ -143,7 +143,7 @@ function Partidos({ lista, onPick }: { lista: Evento[] | null; onPick: (e: Event
 
 function Destacados() {
   return (
-    <section id="destacados" className="gutter overflow-hidden bg-noche-900 py-20">
+    <section id="destacados" className="gutter overflow-clip bg-[radial-gradient(ellipse_at_30%_55%,#221d16,#0f0d0b_65%)] pb-16 pt-28 sm:pt-32">
       <div className="mx-auto max-w-[1240px]">
         <SectionTitle kicker="Lo que más se pide" title="Los titulares">
           <p className="max-w-sm text-muted-foreground">Desliza, usa las flechas o toca un plato: cada cambio es un pase.</p>
@@ -270,7 +270,7 @@ function Historia() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 75%", "end 60%"] })
   const h = useSpring(scrollYProgress, { stiffness: 120, damping: 30 })
   return (
-    <section id="historia" className="gutter bg-noche-950 py-20">
+    <section id="historia" className="gutter overflow-x-clip bg-noche-950 py-20">
       <div className="mx-auto grid max-w-[1240px] items-start gap-12 lg:grid-cols-2">
         <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-border lg:sticky lg:top-28 lg:aspect-[4/4.4]">
           <img src={fotos.torre} alt="Torre de carnes a la parrilla humeante, recién servida" loading="lazy" className="h-full w-full object-cover" />
@@ -480,10 +480,10 @@ export default function App() {
     <>
       <Nav />
       <main>
+        <Destacados />
         <ShaderHero title={local.nombre} firma={local.firma} tipo={local.tipo} lema={local.lema} foto={fotos.lomo}
           next={next && { titulo: next.titulo, cuando: cuando(next.fecha) }} />
         <Partidos lista={lista} onPick={pick} />
-        <Destacados />
         <Cocteleria verBar={verBar} />
         <Carta modo={modo} setModo={setModo} />
         <Historia />

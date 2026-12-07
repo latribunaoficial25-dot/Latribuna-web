@@ -14,3 +14,23 @@ body { background: #080706; color: #f3ebdf; font-family: Montserrat, system-ui, 
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---- Efectos del carrusel "Los titulares" ---- */
+@keyframes tit-humo {
+  0%   { transform: translate(-50%, 0) scale(.5); opacity: 0; }
+  15%  { opacity: var(--o, .45); }
+  100% { transform: translate(calc(-50% + var(--dx, 0px)), var(--dy, -160px)) scale(2.4); opacity: 0; }
+}
+@keyframes tit-llama {
+  0%, 100% { transform: translateX(-50%) scaleY(1) skewX(0deg); }
+  25% { transform: translateX(-52%) scaleY(1.12) skewX(-4deg); }
+  50% { transform: translateX(-49%) scaleY(.92) skewX(3deg); }
+  75% { transform: translateX(-51%) scaleY(1.06) skewX(-2deg); }
+}
+@keyframes tit-titila { 0%, 100% { opacity: .75; } 40% { opacity: 1; } 70% { opacity: .55; } }
+@keyframes tit-chispa {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translate(var(--dx, 0px), var(--dy, -80px)); opacity: 0; }
+}
+@keyframes tit-gira { to { transform: rotate(360deg); } }

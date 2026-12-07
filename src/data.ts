@@ -61,15 +61,43 @@ export const eventos: Evento[] = [
 ]
 
 // Carrusel "Los titulares": fotos propias del local; nombre, descripción y precio tal como en la carta.
-export type Titular = { nombre: string; categoria: string; desc: string; precio: number; desde?: boolean; foto: string; alt: string; tono: string }
+/** Capa de un sándwich/hamburguesa para la vista "desarmada": franja horizontal de la foto (en % del alto). */
+export type Capa = { desde: number; hasta: number; nombre: string }
+/**
+ * Efecto del plato cuando está al centro (coordenadas en % de la foto):
+ * - capas: se desarma por ingrediente (x = franja horizontal donde está el sándwich; base = donde empieza el pan de abajo, que no se mueve).
+ * - gira: el plato gira lento.
+ * - fuego: llama y humo en un punto (la punta de la canela).
+ * - brasas: brasas bajo el plato (x/y del hueco del brasero) y humo sobre la carne.
+ */
+export type Efecto =
+  | { tipo: "capas"; x: [number, number]; base: number; capas: Capa[] }
+  | { tipo: "gira" }
+  | { tipo: "fuego"; x: number; y: number }
+  | { tipo: "brasas"; x: [number, number]; y: [number, number]; humo: [number, number] }
+export type Titular = { nombre: string; categoria: string; desc: string; precio: number; desde?: boolean; foto: string; alt: string; tono: string; efecto?: Efecto }
 export const titulares: Titular[] = [
-  { nombre: "Parrilla para 2 Personas", categoria: "Parrillas", desc: "2 cortes de lomo liso, 2 trozos de costillar, ¼ pollo a la brasa, 1 longaniza, 2 chorizos parrilleros, ensalada mediana, papas fritas medianas y salsas de la casa.", precio: 38900, foto: tParrilla, alt: "Parrilla para dos con carnes, pollo, longaniza y chorizos", tono: "#c2502e" },
+  { nombre: "Parrilla para 2 Personas", categoria: "Parrillas", desc: "2 cortes de lomo liso, 2 trozos de costillar, ¼ pollo a la brasa, 1 longaniza, 2 chorizos parrilleros, ensalada mediana, papas fritas medianas y salsas de la casa.", precio: 38900, foto: tParrilla, alt: "Parrilla para dos con carnes, pollo, longaniza y chorizos", tono: "#c2502e", efecto: { tipo: "brasas", x: [24, 76], y: [83, 99], humo: [36, 70] } },
   { nombre: "Asado de Tira 400 g", categoria: "Carnes", desc: "Con 2 guarniciones a elección entre arroz, papas fritas, papas mayo, choclo mayo y ensalada surtida.", precio: 25900, foto: tAsado, alt: "Asado de tira con arroz y papas fritas", tono: "#b8612f" },
-  { nombre: "Hamburguesa Enquesada", categoria: "Hamburguesas", desc: "Pan, hamburguesa, queso gauda, cheddar y queso blanco, pepinillo, tocino, aros de cebolla, papas al hilo, tártara, salsa BBQ y mayonesa.", precio: 12900, foto: tEnquesada, alt: "Hamburguesa con tres quesos, tocino y aros de cebolla", tono: "#d8962f" },
-  { nombre: "Sandwich Mar y Tierra", categoria: "Sándwiches", desc: "Lomo a la parrilla bañado en salsa blanca con champiñones, camarones y huancaína, en cama de lechuga. Con papas fritas.", precio: 13900, foto: tMarTierra, alt: "Sándwich de lomo con camarones, champiñones y papas fritas", tono: "#c98a3a" },
-  { nombre: "Pollo Entero", categoria: "Pollo a la brasa", desc: "Acompañado de papas fritas y ensalada surtida familiar.", precio: 29900, foto: tPollo, alt: "Pollo entero a la brasa con papas fritas y ensalada", tono: "#c46a28" },
+  { nombre: "Hamburguesa Enquesada", categoria: "Hamburguesas", desc: "Pan, hamburguesa, queso gauda, cheddar y queso blanco, pepinillo, tocino, aros de cebolla, papas al hilo, tártara, salsa BBQ y mayonesa.", precio: 12900, foto: tEnquesada, alt: "Hamburguesa con tres quesos, tocino y aros de cebolla", tono: "#d8962f", efecto: { tipo: "capas", x: [13, 64], base: 56.5, capas: [
+    { desde: 14, hasta: 31, nombre: "Pan" },
+    { desde: 31, hasta: 35.5, nombre: "Salsa BBQ y mayonesa" },
+    { desde: 35.5, hasta: 40.5, nombre: "Aros de cebolla y papas al hilo" },
+    { desde: 40.5, hasta: 44, nombre: "Pepinillo" },
+    { desde: 44, hasta: 47.5, nombre: "Quesos gauda, cheddar y blanco" },
+    { desde: 47.5, hasta: 52.5, nombre: "Hamburguesa" },
+    { desde: 52.5, hasta: 56.5, nombre: "Tocino y tártara" },
+  ] } },
+  { nombre: "Sandwich Mar y Tierra", categoria: "Sándwiches", desc: "Lomo a la parrilla bañado en salsa blanca con champiñones, camarones y huancaína, en cama de lechuga. Con papas fritas.", precio: 13900, foto: tMarTierra, alt: "Sándwich de lomo con camarones, champiñones y papas fritas", tono: "#c98a3a", efecto: { tipo: "capas", x: [9, 74], base: 69, capas: [
+    { desde: 2, hasta: 48.5, nombre: "Pan" },
+    { desde: 48.5, hasta: 53.5, nombre: "Camarones y champiñones" },
+    { desde: 53.5, hasta: 57.5, nombre: "Salsa blanca y huancaína" },
+    { desde: 57.5, hasta: 64.5, nombre: "Lomo a la parrilla" },
+    { desde: 64.5, hasta: 69, nombre: "Lechuga" },
+  ] } },
+  { nombre: "Pollo Entero", categoria: "Pollo a la brasa", desc: "Acompañado de papas fritas y ensalada surtida familiar.", precio: 29900, foto: tPollo, alt: "Pollo entero a la brasa con papas fritas y ensalada", tono: "#c46a28", efecto: { tipo: "gira" } },
   { nombre: "Empanada Mechada Queso", categoria: "Empanadas", desc: "Rellena de carne mechada y queso.", precio: 3200, foto: tEmpanada, alt: "Empanada de mechada con queso", tono: "#c8913f" },
-  { nombre: "Adela", categoria: "Cóctel de autor", desc: "Recomendado de la casa: mango, canela y whisky Jack Daniel's.", precio: 11900, foto: tAdela, alt: "Cóctel Adela de la casa", tono: "#e0a23a" },
+  { nombre: "Adela", categoria: "Cóctel de autor", desc: "Recomendado de la casa: mango, canela y whisky Jack Daniel's.", precio: 11900, foto: tAdela, alt: "Cóctel Adela de la casa", tono: "#e0a23a", efecto: { tipo: "fuego", x: 73, y: 6 } },
   { nombre: "Cócteles Tiki", categoria: "Coctelería", desc: "Zombi, Paradise Punch, Jungle Bird, Mai Thai, Painkiller y Blue Hawaiian.", precio: 6900, desde: true, foto: tTiki, alt: "Cóctel tiki de la casa", tono: "#3fa58a" },
 ]
 
