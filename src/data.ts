@@ -6,6 +6,14 @@ import torre from "@/assets/torre.webp"
 import coctelAzul from "@/assets/coctel-azul.webp"
 import coctelMaracuya from "@/assets/coctel-maracuya.webp"
 import coctelTiki from "@/assets/coctel-tiki.webp"
+import tEmpanada from "@/assets/titulares/empanada-mechada-queso.webp"
+import tTiki from "@/assets/titulares/coctel-tiki.webp"
+import tMarTierra from "@/assets/titulares/mar-y-tierra.webp"
+import tAsado from "@/assets/titulares/asado-de-tira.webp"
+import tEnquesada from "@/assets/titulares/enquesada.webp"
+import tPollo from "@/assets/titulares/pollo-entero.webp"
+import tParrilla from "@/assets/titulares/parrilla-2.webp"
+import tAdela from "@/assets/titulares/adela.webp"
 
 export const local = {
   nombre: "La Tribuna",
@@ -52,11 +60,17 @@ export const eventos: Evento[] = [
   { titulo: "Final Copa Libertadores", competencia: "CONMEBOL", fecha: enDias(10, 18, 0), pantalla: "Todo el local", cupos: 40 },
 ]
 
-// Platos con foto (precios según la carta)
-export const destacados = [
-  { nombre: "Parrilla para 2 Personas", desc: "Lomo liso, costillar, ¼ pollo a la brasa, longaniza, chorizos parrilleros, ensalada, papas fritas y salsas de la casa.", precio: 38900, foto: parrilla, grande: true },
-  { nombre: "Lomo Vetado 250 g", desc: "Con 2 guarniciones a elección: arroz, papas fritas, papas mayo, choclo mayo o ensalada.", precio: 23900, foto: lomo },
-  { nombre: "Pollo a la Brasa", desc: "Dorado a la leña, al estilo peruano. ½ pollo con papas fritas y ensalada.", precio: 18900, foto: pollo },
+// Carrusel "Los titulares": fotos propias del local; nombre, descripción y precio tal como en la carta.
+export type Titular = { nombre: string; categoria: string; desc: string; precio: number; desde?: boolean; foto: string; alt: string; tono: string }
+export const titulares: Titular[] = [
+  { nombre: "Parrilla para 2 Personas", categoria: "Parrillas", desc: "2 cortes de lomo liso, 2 trozos de costillar, ¼ pollo a la brasa, 1 longaniza, 2 chorizos parrilleros, ensalada mediana, papas fritas medianas y salsas de la casa.", precio: 38900, foto: tParrilla, alt: "Parrilla para dos con carnes, pollo, longaniza y chorizos", tono: "#c2502e" },
+  { nombre: "Asado de Tira 400 g", categoria: "Carnes", desc: "Con 2 guarniciones a elección entre arroz, papas fritas, papas mayo, choclo mayo y ensalada surtida.", precio: 25900, foto: tAsado, alt: "Asado de tira con arroz y papas fritas", tono: "#b8612f" },
+  { nombre: "Hamburguesa Enquesada", categoria: "Hamburguesas", desc: "Pan, hamburguesa, queso gauda, cheddar y queso blanco, pepinillo, tocino, aros de cebolla, papas al hilo, tártara, salsa BBQ y mayonesa.", precio: 12900, foto: tEnquesada, alt: "Hamburguesa con tres quesos, tocino y aros de cebolla", tono: "#d8962f" },
+  { nombre: "Sandwich Mar y Tierra", categoria: "Sándwiches", desc: "Lomo a la parrilla bañado en salsa blanca con champiñones, camarones y huancaína, en cama de lechuga. Con papas fritas.", precio: 13900, foto: tMarTierra, alt: "Sándwich de lomo con camarones, champiñones y papas fritas", tono: "#c98a3a" },
+  { nombre: "Pollo Entero", categoria: "Pollo a la brasa", desc: "Acompañado de papas fritas y ensalada surtida familiar.", precio: 29900, foto: tPollo, alt: "Pollo entero a la brasa con papas fritas y ensalada", tono: "#c46a28" },
+  { nombre: "Empanada Mechada Queso", categoria: "Empanadas", desc: "Rellena de carne mechada y queso.", precio: 3200, foto: tEmpanada, alt: "Empanada de mechada con queso", tono: "#c8913f" },
+  { nombre: "Adela", categoria: "Cóctel de autor", desc: "Recomendado de la casa: mango, canela y whisky Jack Daniel's.", precio: 11900, foto: tAdela, alt: "Cóctel Adela de la casa", tono: "#e0a23a" },
+  { nombre: "Cócteles Tiki", categoria: "Coctelería", desc: "Zombi, Paradise Punch, Jungle Bird, Mai Thai, Painkiller y Blue Hawaiian.", precio: 6900, desde: true, foto: tTiki, alt: "Cóctel tiki de la casa", tono: "#3fa58a" },
 ]
 
 export const cocteles = [

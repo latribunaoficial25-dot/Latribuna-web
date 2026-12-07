@@ -4,9 +4,10 @@ import { ArrowRight, AtSign, CheckCircle2, ChevronLeft, ChevronRight, Clock, Gif
 import { ShaderHero } from "@/components/ui/shader-hero"
 import { EventCountdownCard } from "@/components/ui/event-countdown-card"
 import { Button } from "@/components/ui/button"
+import { CarruselTitulares } from "@/components/ui/carrusel-titulares"
 import { carta, type Categoria } from "@/carta"
 import { bar } from "@/bar"
-import { clp, cocteles, destacados, eventos, eventosManuales, fotos, historia, local, type Evento } from "@/data"
+import { clp, cocteles, eventos, eventosManuales, fotos, historia, local, titulares, type Evento } from "@/data"
 import { cn } from "@/lib/utils"
 import logo from "@/assets/logo.webp"
 
@@ -141,39 +142,13 @@ function Partidos({ lista, onPick }: { lista: Evento[] | null; onPick: (e: Event
 }
 
 function Destacados() {
-  const [big, ...rest] = destacados
-  const Tile = ({ d, className, i }: { d: typeof big; className?: string; i: number }) => (
-    <motion.figure initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}
-      className={cn("group relative overflow-hidden rounded-2xl border border-border", className)}>
-      <img src={d.foto} alt={d.nombre} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-      <div className="absolute inset-0 bg-gradient-to-t from-noche-950 via-noche-950/40 to-transparent" />
-      <figcaption className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h3 className={cn("font-display uppercase leading-tight text-crema", d.grande ? "text-3xl sm:text-4xl" : "text-xl")}>{d.nombre}</h3>
-          <span className="oro-bg whitespace-nowrap rounded-full px-3 py-1 text-sm font-bold text-noche-950">{clp(d.precio)}</span>
-        </div>
-        <p className={cn("mt-2 text-crema/80", d.grande ? "max-w-md" : "text-sm")}>{d.desc}</p>
-      </figcaption>
-    </motion.figure>
-  )
   return (
-    <section id="destacados" className="gutter bg-noche-900 py-20">
+    <section id="destacados" className="gutter overflow-hidden bg-noche-900 py-20">
       <div className="mx-auto max-w-[1240px]">
-        <SectionTitle kicker="Lo que más se pide" title="Los titulares" />
-        <div className="grid auto-rows-[280px] gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Tile d={big} i={0} className="sm:col-span-2 sm:row-span-2" />
-          <Tile d={rest[0]} i={1} className="sm:col-span-2" />
-          <Tile d={rest[1]} i={2} />
-          <motion.a href="#carta" initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.3 }}
-            className="group flex flex-col justify-between rounded-2xl border border-oro/40 bg-[radial-gradient(circle_at_top_right,#2e271d,#0f0d0b_70%)] p-6 transition hover:border-oro">
-            <span className="oro-text font-display text-6xl leading-none">{totalPlatos}</span>
-            <div>
-              <p className="text-lg font-semibold">opciones en la carta</p>
-              <p className="mt-1 text-sm text-muted-foreground">Cocina peruana, chilena y venezolana, cafetería y postres de la casa.</p>
-              <span className="mt-4 inline-flex items-center gap-2 font-semibold text-oro">Ver carta <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span>
-            </div>
-          </motion.a>
-        </div>
+        <SectionTitle kicker="Lo que más se pide" title="Los titulares">
+          <p className="max-w-sm text-muted-foreground">Desliza, usa las flechas o toca un plato: cada cambio es un pase.</p>
+        </SectionTitle>
+        <CarruselTitulares items={titulares} totalPlatos={totalPlatos} />
       </div>
     </section>
   )
